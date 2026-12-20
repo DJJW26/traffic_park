@@ -3,12 +3,12 @@
 [PR #2](https://github.com/DJJW26/traffic_park/pull/2) builds on Phase 1
 ([PR #1](https://github.com/DJJW26/traffic_park/pull/1), `81d7901`).
 Integrate Phase 1 first and retarget PR #2 to main before merging it.
-The full working branch is `phases-2-4/local-reservations`.
+The full working branch is `phases-5-6/attendant-pilot`.
 
 ## Recover a checkout
 
 ```sh
-git clone --branch phases-2-4/local-reservations https://github.com/DJJW26/traffic_park.git
+git clone --branch phases-5-6/attendant-pilot https://github.com/DJJW26/traffic_park.git
 cd traffic_park
 git log -6 --oneline
 ```
@@ -30,5 +30,4 @@ unless you restore a local backup.
 
 Local verification covered 12 Flutter tests, 7 PostgreSQL integration tests
 and 3 client tests against a live disposable API. See the PR checks for the
-Android build and emulator smoke test. The next planned work is Phase 5,
-the attendant controls. No live payment or traffic service is connected.
+Android build and emulator smoke test. Phases 5 and 6 are in progress on top of PR #2. No live payment or traffic service is connected.
