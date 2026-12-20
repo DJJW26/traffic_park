@@ -1,43 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:traffic_park/util/colors.dart';
-import 'package:traffic_park/util/traffic_data.dart';
 
-class traffic extends StatefulWidget {
-  const traffic({Key? key}) : super(key: key);
+import '../util/traffic_data.dart';
+import 'park_page.dart';
 
-  @override
-  State<traffic> createState() => _trafficState();
-}
+class TrafficPage extends StatelessWidget {
+  const TrafficPage({super.key});
 
-class _trafficState extends State<traffic> {
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: hexStringToColor('1E1E1E'),
-        title: const Center(
-          child: Text(
-            'Traffic for today',
-            style: TextStyle(
-              fontFamily: 'Roboto-Regular',
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
+    final text = Theme.of(context).textTheme;
+    return ParkPage(
+      children: [
+        const PageHeading('Traffic guide'),
+        const SizedBox(height: 12),
+        Text('Sample schedule', style: text.titleMedium),
+        const Text('This offline example does not show live conditions.'),
+        const SizedBox(height: 20),
+        for (final entry in sampleTraffic) ...[
+          const Divider(height: 24),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 16,
+            runSpacing: 4,
+            children: [
+              Text(entry.time, style: text.bodyLarge),
+              Text(entry.condition, style: text.titleMedium),
+            ],
           ),
-        ),
-      ),
-      body: ListView.builder(
-          padding: const EdgeInsets.all(8),
-          itemCount: data.length,
-          itemBuilder: (BuildContext context, int index) {
-            return Container(
-              height: 50,
-              color: hexStringToColor(colorCodes[index]),
-              child: Center(child: Text('${data[index]}')),
-            );
-          }
-      ),
+        ],
+      ],
     );
   }
 }
