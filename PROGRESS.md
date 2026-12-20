@@ -6,8 +6,8 @@ clone the branch, check `git log -5 --oneline` and read this file and README.md.
 
 1. Implemented and verified with 7 PostgreSQL integration tests — local FastAPI, PostgreSQL, local login, reservation exclusion,
    idempotent retries and server tests. Use one on-site host and no cloud services.
-2. In progress (API client, secure storage and account screen saved, driver UI pending) — connect Flutter sign-in, scheduling, space selection, quote and confirmation.
-3. Then — My bookings, cancellation, refresh and safe recovery after lost responses.
+2. Implemented and tested with two Flutter clients on a real local database — connect Flutter sign-in, scheduling, space selection, quote and confirmation.
+3. Next — My bookings, cancellation, refresh and safe recovery after lost responses.
 
 Each phase is checkpointed in its own commits. Keep app data on local devices
 and the lot network. GitHub Actions is only for builds and tests with sample data.

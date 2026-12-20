@@ -70,7 +70,12 @@ class _SignInPageState extends State<SignInPage> {
         const Text(
           'Connect to the lot’s Wi-Fi. Your account and reservations stay on the local server.',
         ),
-        const SizedBox(height: 24),
+        TextButton.icon(
+          icon: const Icon(Icons.local_parking_outlined),
+          onPressed: _busy ? null : () => Navigator.pushNamed(context, '/home'),
+          label: const Text('Explore demo'),
+        ),
+        const SizedBox(height: 12),
         Form(
           key: _form,
           child: Column(
