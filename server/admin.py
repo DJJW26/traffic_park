@@ -32,6 +32,23 @@ def reset_password(username: str, password: str) -> None:
         conn.execute("DELETE FROM sessions WHERE user_id = %s", (user[0],))
 
 
+def _add_account(conn, username: str, password: str, role: str) -> None:
+    row = conn.execute(
+        """INSERT INTO users (username, password_hash, role) VALUES (%s, %s, %s)
+           ON CONFLICT (username) DO NOTHING RETURNING id""",
+        (username.lower(), _encode(username, password), role),
+    ).fetchone()
+    if not row:
+        raise ValueError(f"Account {username} already exists. No accounts changed.")
+    if role == "staff":
+        conn.execute("INSERT INTO lot_staff (lot_id, user_id) VALUES ('demo', %s)", (row[0],))
+
+
+def create_staff(username: str, password: str) -> None:
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        _add_account(conn, username, password, "staff")
+
+
 def seed() -> None:
     """Create the three demo accounts together. Never elevate an existing driver."""
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
@@ -41,13 +58,7 @@ def seed() -> None:
             if not password:
                 raise ValueError(f"Set {variable} before seeding.")
             role = "staff" if username == "staff" else "driver"
-            created = conn.execute(
-                """INSERT INTO users (username, password_hash, role) VALUES (%s, %s, %s)
-                   ON CONFLICT (username) DO NOTHING RETURNING id""",
-                (username, _encode(username, password), role),
-            ).fetchone()
-            if not created:
-                raise ValueError(f"Account {username} already exists. Seed rolled back.")
+            _add_account(conn, username, password, role)
 
 
 def main() -> None:
@@ -57,6 +68,9 @@ def main() -> None:
     commands.add_parser("reset", help="Reset a password and revoke all sessions.").add_argument(
         "username"
     )
+    commands.add_parser("create-staff", help="Create an attendant for this lot.").add_argument(
+        "username"
+    )
     args = parser.parse_args()
     try:
         if args.action == "seed":
@@ -64,10 +78,14 @@ def main() -> None:
             print("Created driver1, driver2 and staff.")
         else:
             if not sys.stdin.isatty():
-                raise ValueError("Password reset requires an interactive terminal.")
+                raise ValueError("Setting a password requires an interactive terminal.")
             password = getpass("New password: ")
             if getpass("Repeat new password: ") != password:
                 raise ValueError("Passwords do not match.")
+            if args.action == "create-staff":
+                create_staff(args.username, password)
+                print("Attendant created.")
+                return
             reset_password(args.username, password)
             print("Password reset. All sessions revoked.")
     except ValueError as exc:

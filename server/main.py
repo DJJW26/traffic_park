@@ -4,11 +4,12 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from . import auth, bookings
+from . import auth, bookings, staff
 
 app = FastAPI(title="Park Smart", docs_url=None, redoc_url=None)
 app.include_router(auth.router)
 app.include_router(bookings.router)
+app.include_router(staff.router)
 
 
 @app.exception_handler(RequestValidationError)

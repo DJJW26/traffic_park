@@ -13,6 +13,16 @@ class ApiError implements Exception {
   final String code;
 
   String get message => switch (code) {
+    'forbidden' => 'This account is not assigned to manage the lot.',
+    'invalid_transition' =>
+      'The visit status changed. Refresh the roster before continuing.',
+    'space_occupied' =>
+      'Another vehicle is still checked in. Verify departure first.',
+    'space_not_found' => 'This space is not in service. Refresh the lot.',
+    'closure_not_found' =>
+      'This closure has ended or the space has already reopened.',
+    'closure_conflict' =>
+      'A booking or closure overlaps this time. Check the roster.',
     'invalid_credentials' => 'Check your username and password.',
     'invalid_input' => 'Check your details and try again.',
     'unauthorized' => 'Session expired. Sign in again.',
@@ -170,6 +180,48 @@ class ParkClient extends ChangeNotifier {
     // Forget locally even if revocation on the lot network times out.
     await _forget();
     await _request('/auth/logout', data: {}, revoking: previous);
+  }
+
+  bool get isStaff => _user?['role'] == 'staff';
+
+  Future<Json> roster() async => await _request('/staff/roster') as Json;
+
+  Future<List<Json>> audit() async =>
+      (await _request('/staff/audit') as List).cast<Json>();
+
+  Future<void> visit(String id, String event) async {
+    await _request('/staff/visits/$id', data: {'event': event});
+  }
+
+  Future<void> closeSpace(
+    int space,
+    DateTime? start,
+    DateTime end,
+    String reason,
+  ) async {
+    await _request(
+      '/staff/closures',
+      data: {
+        'space': space,
+        if (start != null) 'start': start.toUtc().toIso8601String(),
+        'end': end.toUtc().toIso8601String(),
+        'reason': reason.trim(),
+      },
+    );
+  }
+
+  Future<void> reopen(String id, String reason) async {
+    await _request(
+      '/staff/closures/$id/reopen',
+      data: {'reason': reason.trim()},
+    );
+  }
+
+  Future<void> setPaused(bool paused, String reason) async {
+    await _request(
+      '/staff/pause',
+      data: {'paused': paused, 'reason': reason.trim()},
+    );
   }
 
   Future<Json> lot() async => await _request('/lot') as Json;
