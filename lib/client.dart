@@ -27,6 +27,10 @@ class ApiError implements Exception {
     'too_late' => 'This reservation has already started.',
     'unknown_result' =>
       'Confirmation uncertain. Check your reservation before booking again.',
+    'pending_booking' =>
+      'Return home and check the previous confirmation first.',
+    'booking_not_found' =>
+      'This booking could not be found. Check My bookings.',
     'storage' => 'Secure device storage is unavailable. Try again.',
     'configuration' =>
       'Use HTTPS for the lot server or a local debug connection.',
@@ -187,19 +191,77 @@ class ParkClient extends ChangeNotifier {
           )
           as Json;
 
-  final _keys = Expando<String>();
+  Future<List<Json>> history() async =>
+      (await _request('/reservations') as List).cast<Json>();
 
-  Future<Json> reserve(Json quote) async {
-    final body = <String, dynamic>{
-      for (final field in ['space', 'start', 'hours', 'rate_version'])
-        field: quote[field],
-      'request_key': _keys[quote] ??= const Uuid().v4(),
-    };
+  Future<Json> cancel(String id) async =>
+      await _request('/reservations/$id/cancel', data: {}) as Json;
+
+  // Keep one unfinished confirmation per server and driver. An app restart
+  // must not turn an uncertain submission into a new request.
+  String get _pendingKey {
+    if (_user == null) throw const ApiError('unauthorized');
+    return '$_sessionKey.pending.${_user!['id']}';
+  }
+
+  Future<Json?> pending() async {
+    final encoded = await store.read(_pendingKey);
+    return encoded == null ? null : jsonDecode(encoded) as Json;
+  }
+
+  final _keys = Expando<String>();
+  bool _confirming = false;
+
+  Future<Json> reserve(Json quote) => _submit(quote);
+  Future<Json> recover() => _submit(null);
+
+  Future<Json> _submit(Json? quote) async {
+    if (_confirming) throw const ApiError('unknown_result');
+    _confirming = true;
     try {
-      return await _request('/reservations', data: body) as Json;
-    } on ApiError catch (e) {
-      if (e.code == 'offline') throw const ApiError('unknown_result');
-      rethrow;
+      final key = _pendingKey;
+      final previous = await pending();
+      if (quote == null && previous == null)
+        throw const ApiError('booking_not_found');
+      if (quote != null &&
+          previous != null &&
+          _keys[quote] != previous['request_key']) {
+        throw const ApiError('pending_booking');
+      }
+      final body =
+          previous ??
+          <String, dynamic>{
+            for (final field in ['space', 'start', 'hours', 'rate_version'])
+              field: quote![field],
+            'request_key': _keys[quote!] ??= const Uuid().v4(),
+          };
+      if (previous == null) await store.write(key, jsonEncode(body));
+      if (_pendingKey != key) throw const ApiError('unauthorized');
+
+      Json? result;
+      try {
+        if (previous != null) {
+          try {
+            result =
+                await _request('/reservations/by-key/${body['request_key']}')
+                    as Json;
+          } on ApiError catch (error) {
+            if (error.code != 'booking_not_found') rethrow;
+          }
+        }
+        // A concurrent original request may still be in flight after a 404.
+        // The same key serializes both requests at the database.
+        if (_pendingKey != key) throw const ApiError('unauthorized');
+        result ??= await _request('/reservations', data: body) as Json;
+      } on ApiError catch (error) {
+        if (error.code == 'offline') throw const ApiError('unknown_result');
+        if (error.code != 'unauthorized') await store.write(key, null);
+        rethrow;
+      }
+      await store.write(key, null);
+      return result;
+    } finally {
+      _confirming = false;
     }
   }
 
