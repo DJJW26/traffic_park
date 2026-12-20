@@ -19,9 +19,10 @@ class BookPage extends StatelessWidget {
           builder: (context, constraints) {
             const gap = 10.0;
             final width = constraints.maxWidth;
-            final columns = ((width + gap) / (96 * scale + gap))
-                .floor()
-                .clamp(1, 4);
+            final columns = ((width + gap) / (96 * scale + gap)).floor().clamp(
+              1,
+              4,
+            );
             final cellWidth = (width - gap * (columns - 1)) / columns;
             return Wrap(
               spacing: gap,

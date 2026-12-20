@@ -21,11 +21,22 @@ class HomePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
-                  Icons.directions_car_rounded,
-                  size: 48,
-                  color: mint,
-                  semanticLabel: 'Parking',
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 320),
+                  curve: Curves.easeOut,
+                  builder: (context, value, child) => Opacity(
+                    opacity: value,
+                    child: child,
+                  ),
+                  child: const Icon(
+                    Icons.directions_car_rounded,
+                    size: 48,
+                    color: mint,
+                    semanticLabel: 'Parking',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
