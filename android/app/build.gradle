@@ -4,8 +4,13 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+def signingKeys = ["PARK_KEYSTORE", "PARK_KEY_ALIAS", "PARK_STORE_PASSWORD", "PARK_KEY_PASSWORD"]
+def signing = signingKeys.collectEntries { name -> [(name): System.getenv(name)] }
+def missing = signingKeys.findAll { !signing[it]?.trim() }
+def keyFile = signing.PARK_KEYSTORE ? new File(signing.PARK_KEYSTORE) : null
+
 android {
-    namespace = "com.example.traffic_park"
+    namespace = "io.github.djjw26.parksmart"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -19,19 +24,42 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.traffic_park"
+        applicationId = "io.github.djjw26.parksmart"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
-    buildTypes {
+    signingConfigs {
         release {
-            // For local testing only. Configure a release key before distribution.
-            signingConfig = signingConfigs.debug
+            storeFile = keyFile
+            keyAlias = signing.PARK_KEY_ALIAS
+            storePassword = signing.PARK_STORE_PASSWORD
+            keyPassword = signing.PARK_KEY_PASSWORD
         }
     }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.release
+        }
+    }
+}
+
+// Validate only when building a release. Debug builds need no private keys.
+def checkSigning = tasks.register("checkReleaseSigning") {
+    doLast {
+        if (missing) {
+            throw new GradleException("Missing release signing environment variables: ${missing.join(', ')}")
+        }
+        if (!keyFile.isAbsolute() || !keyFile.isFile() || !keyFile.canRead()) {
+            throw new GradleException("PARK_KEYSTORE must be the absolute path of a readable keystore")
+        }
+    }
+}
+tasks.matching { it.name in ["preReleaseBuild", "validateSigningRelease"] }.configureEach {
+    dependsOn(checkSigning)
 }
 
 flutter {

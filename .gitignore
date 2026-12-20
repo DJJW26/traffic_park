@@ -50,3 +50,9 @@ __pycache__/
 .pytest_cache/
 *.pem
 *.key
+*.gpg
+*.dump
+*.p12
+*.jks
+*.keystore
+.env.*
