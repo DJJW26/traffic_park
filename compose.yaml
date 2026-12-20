@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: park
+      POSTGRES_USER: park
+      POSTGRES_PASSWORD: ${PARK_DB_PASSWORD:?Set PARK_DB_PASSWORD in .env}
+    volumes:
+      - parking:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U park -d park"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./server
+    environment:
+      DATABASE_URL: postgresql://park:${PARK_DB_PASSWORD}@db/park
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8787:8080"
+volumes:
+  parking:
