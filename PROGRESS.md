@@ -6,7 +6,7 @@ clone the branch, check `git log -5 --oneline` and read this file and README.md.
 
 1. Implemented and verified with 7 PostgreSQL integration tests — local FastAPI, PostgreSQL, local login, reservation exclusion,
    idempotent retries and server tests. Use one on-site host and no cloud services.
-2. Starting next — connect Flutter sign-in, scheduling, space selection, quote and confirmation.
+2. In progress (API client, secure storage and account screen saved, driver UI pending) — connect Flutter sign-in, scheduling, space selection, quote and confirmation.
 3. Then — My bookings, cancellation, refresh and safe recovery after lost responses.
 
 Each phase is checkpointed in its own commits. Keep app data on local devices
