@@ -39,16 +39,23 @@ locally with `docker compose exec -T db pg_dump -U park -Fc park > /secure/path/
 
 ## Integration tests
 
-Use a **separate, disposable** PostgreSQL 17 database. The suite changes rates
-and creates synthetic bookings. It refuses database names without the _test suffix.
+Use a **separate, disposable** PostgreSQL 17 database. Start with an empty database. The suite changes rates
+and creates synthetic bookings. It refuses database names without the `_test` suffix.
 From the repository root, with DATABASE_URL pointing to that database, run
 
 ```sh
 python3.12 -m venv .venv
 .venv/bin/pip install -r server/requirements-test.txt
-.venv/bin/python -m server.migrate
-.venv/bin/python -m pytest server/tests
+flutter pub get --enforce-lockfile
+bash tool/check_reservations.sh
 ```
 
 The migration role must be able to install btree_gist. Never edit an applied SQL
 file. Add a numbered migration and exercise it on the test database first.
+
+The script applies the migrations twice, runs the API suite, starts an
+isolated HTTP server on 127.0.0.1:9876 and runs the Flutter client tests.
+It simulates failure before and after a reservation commit, restores sessions
+and checks cancellation and rebooking by a competing driver. Synthetic
+accounts remain in this disposable database. Use a fresh database if test
+spaces have been allocated by a previous interrupted run.

@@ -36,6 +36,8 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
   Timer? _boundary;
   String? _error;
   bool _busy = false;
+  bool _dialogOpen = false;
+  bool _refreshDue = false;
 
   @override
   void initState() {
@@ -64,6 +66,10 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
   }
 
   Future<void> _load({String? cancelId}) async {
+    if (_dialogOpen) {
+      _refreshDue = true;
+      return;
+    }
     if (_busy) return;
     _boundary?.cancel();
     setState(() {
@@ -102,6 +108,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
   }
 
   Future<void> _confirm(Json booking) async {
+    _dialogOpen = true;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -122,7 +129,11 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
         ],
       ),
     );
-    if (mounted && ok == true) await _load(cancelId: booking['id']);
+    _dialogOpen = false;
+    if (mounted && (ok == true || _refreshDue)) {
+      _refreshDue = false;
+      await _load(cancelId: ok == true ? booking['id'] : null);
+    }
   }
 
   @override

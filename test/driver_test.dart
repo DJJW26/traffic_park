@@ -8,6 +8,7 @@ class _Lot extends ParkClient {
   final windows = <(DateTime, int)>[];
   final submitted = <Json>[];
   bool loseSpaceSeven = false;
+  bool cancelledOnRetry = false;
 
   @override
   Future<Json> lot() async => {
@@ -52,6 +53,9 @@ class _Lot extends ParkClient {
   @override
   Future<Json> reserve(Json quote) async {
     submitted.add(quote);
+    if (cancelledOnRetry && submitted.length == 1) {
+      throw const ApiError('unknown_result');
+    }
     if (loseSpaceSeven && quote['space'] == 7) {
       throw const ApiError('space_taken');
     }
@@ -60,7 +64,7 @@ class _Lot extends ParkClient {
       'id': '1f4cea0e-3572-4df2-b0d2-4875717fd367',
       'request_key': '3df5d719-8b98-4e2b-8c5a-7ba7fcdd9895',
       'reference': 'PS-1F4CEA0E3572',
-      'cancelled_at': null,
+      'cancelled_at': cancelledOnRetry ? now : null,
     };
   }
 }
@@ -81,6 +85,16 @@ Future<void> _open(WidgetTester tester, _Lot client) async {
 }
 
 void main() {
+  testWidgets('a cancelled retry never shows a valid pass', (tester) async {
+    await _open(tester, _Lot()..cancelledOnRetry = true);
+    await _tap(tester, 'reserve-space-7');
+    await _tap(tester, 'reserve-confirm');
+    expect(find.text('Retry'), findsOneWidget);
+    await _tap(tester, 'reserve-confirm');
+    expect(find.text('Booking cancelled'), findsOneWidget);
+    expect(find.text('Reservation confirmed'), findsNothing);
+    expect(find.textContaining('pay on arrival'), findsNothing);
+  });
   testWidgets('a quote is submitted only after driver confirmation', (
     tester,
   ) async {

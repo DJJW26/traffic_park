@@ -1,13 +1,34 @@
 # Park Smart recovery notes
 
-Branch `phases-2-4/local-reservations` builds on Phase 1 (`81d7901`, PR #1).
-Keep this branch until the work is integrated. To recover on another machine,
-clone the branch, check `git log -5 --oneline` and read this file and README.md.
+[PR #2](https://github.com/DJJW26/traffic_park/pull/2) builds on Phase 1
+([PR #1](https://github.com/DJJW26/traffic_park/pull/1), `81d7901`).
+Integrate Phase 1 first and retarget PR #2 to main before merging it.
+The full working branch is `phases-2-4/local-reservations`.
 
-1. Implemented and verified with 7 PostgreSQL integration tests — local FastAPI, PostgreSQL, local login, reservation exclusion,
-   idempotent retries and server tests. Use one on-site host and no cloud services.
-2. Implemented and tested with two Flutter clients on a real local database — connect Flutter sign-in, scheduling, space selection, quote and confirmation.
-3. Implemented, checking restart and network failure cases — My bookings, cancellation, refresh and safe recovery after lost responses.
+## Recover a checkout
 
-Each phase is checkpointed in its own commits. Keep app data on local devices
-and the lot network. GitHub Actions is only for builds and tests with sample data.
+```sh
+git clone --branch phases-2-4/local-reservations https://github.com/DJJW26/traffic_park.git
+cd traffic_park
+git log -6 --oneline
+```
+
+Follow [server setup](server/README.md), then [Android setup](README.md).
+Git contains the code and database migrations. The local volume, private
+credentials and backups stay on the lot computer. Reuse that host to retain
+existing bookings. Rebuilding on a fresh machine creates empty inventory
+unless you restore a local backup.
+
+## Checkpoints
+
+- **Phase 2** · `9baf9fa` adds local FastAPI, PostgreSQL, accounts, availability,
+  server pricing, overlap prevention and idempotent reservations.
+- **Phase 3** · `8cab5f1` connects the Flutter session, schedule, grid,
+  quote and confirmation screens.
+- **Phase 4** · `a9de960` adds history, cancellation and durable retries. Later
+  commits cover lost responses, cancellation during refresh and session isolation.
+
+Local verification covered 12 Flutter tests, 7 PostgreSQL integration tests
+and 3 client tests against a live disposable API. See the PR checks for the
+Android build and emulator smoke test. The next planned work is Phase 5,
+the attendant controls. No live payment or traffic service is connected.

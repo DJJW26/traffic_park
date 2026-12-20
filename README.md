@@ -19,6 +19,20 @@ for release. Keep passwords, host keys and database URLs out of the app.
 It never creates real reservations. On-device session tokens are held in
 secure storage. No external login, map or payment provider is required.
 
+## Check or cancel a booking
+
+Open **My bookings** for upcoming, current, past and cancelled stays. An
+upcoming booking can be cancelled until the server's start time. Confirm
+cancellation to release the space. Refresh after a connection failure to
+see whether the cancellation reached the server.
+
+If a confirmation is interrupted, use **Retry** on the review screen or
+**Check and retry** on the home screen after restarting. Sign back in to
+the same account and lot. Park Smart looks up the original request first
+and reuses its ID if a retry is needed. Losing the app's secure storage
+also loses pending request IDs. Check history before booking again on a
+different device.
+
 ## Run on Android
 
 Use Flutter **3.38.9** stable (see `.flutter-version`, includes Dart 3.10),
@@ -60,7 +74,7 @@ Never distribute a production release with that key.
 For the device smoke test, start one unlocked Android emulator (API 34,
 Pixel 6 profile, English), put `adb` on PATH and run
 `python3 tool/android_smoke.py` with Python 3.9 or newer. It installs the
-debug APK and uses Android accessibility labels to visit every screen.
+debug APK and uses Android accessibility labels to visit sign-in and the four demo screens.
 GitHub Actions only runs build checks. No app service or parking data is hosted.
 
 ### Manual offline check
@@ -70,4 +84,3 @@ GitHub Actions only runs build checks. No app service or parking data is hosted.
    **$3.00**. The duration should stop at one and eight hours.
 3. Go back twice. Open **Traffic guide** and check that the schedule is labeled
    as sample data. Back returns to the demo lot.
-

@@ -293,11 +293,18 @@ class _ReservePageState extends State<ReservePage> with WidgetsBindingObserver {
 
   List<Widget> _details(Json booking) {
     final saved = _saved != null;
+    final cancelled = booking['cancelled_at'] != null;
     final start = _utc(booking['start']);
     final end = _utc(booking['end']);
     final text = Theme.of(context).textTheme;
     return [
-      PageHeading(saved ? 'Reservation confirmed' : 'Review booking'),
+      PageHeading(
+        cancelled
+            ? 'Booking cancelled'
+            : saved
+            ? 'Reservation confirmed'
+            : 'Review booking',
+      ),
       if (saved) ...[
         const SizedBox(height: 16),
         const Text('Booking reference'),
@@ -314,9 +321,14 @@ class _ReservePageState extends State<ReservePage> with WidgetsBindingObserver {
         style: text.headlineSmall?.copyWith(color: pine),
       ),
       const SizedBox(height: 16),
-      const Text(
-        'Show your reference to the attendant and pay on arrival. Cancel before your start time in My bookings.',
-      ),
+      if (cancelled)
+        const Text(
+          'This reservation has already been cancelled. Choose another space to book again.',
+        )
+      else
+        const Text(
+          'Show your reference to the attendant and pay on arrival. Cancel before your start time in My bookings.',
+        ),
       const SizedBox(height: 20),
       if (saved)
         FilledButton(

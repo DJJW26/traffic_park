@@ -89,6 +89,10 @@ void main() {
     await _tap(tester, 'Keep booking');
     expect(client.cancellations, isEmpty);
     await _tap(tester, 'Cancel booking');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(client.reads, 1);
     await _tap(tester, 'Confirm cancellation');
     expect(client.cancellations, ['11']);
     expect(client.reads, 2);

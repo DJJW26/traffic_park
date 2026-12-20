@@ -1,4 +1,5 @@
 // Run only against a disposable local test API, never a live lot.
+import 'package:http/http.dart' as http;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:traffic_park/client.dart';
 import 'package:uuid/uuid.dart';
@@ -13,7 +14,89 @@ class MemoryStore extends DeviceStore {
   Future<void> write(String key, String? value) async => _values[key] = value;
 }
 
+// Inject a single failure on the real HTTP path, on either side of the commit.
+class InterruptedPost extends http.BaseClient {
+  InterruptedPost(this.afterCommit);
+  final bool afterCommit;
+  final _inner = http.Client();
+  int attempts = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.method == 'POST' && request.url.path == '/reservations') {
+      attempts++;
+      if (attempts == 1) {
+        if (afterCommit) {
+          final response = await _inner.send(request);
+          await response.stream.drain<void>();
+          expect(response.statusCode, 201);
+        }
+        throw http.ClientException('Interrupted connection');
+      }
+    }
+    return _inner.send(request);
+  }
+
+  @override
+  void close() => _inner.close();
+}
+
 void main() {
+  for (final committed in [false, true]) {
+    test(
+      'restore an interrupted booking after restart (committed: $committed)',
+      () async {
+        final store = MemoryStore();
+        const endpoint = 'http://127.0.0.1:9876';
+        final network = InterruptedPost(committed);
+        final first = ParkClient(
+          endpoint: endpoint,
+          store: store,
+          transport: network,
+        );
+        await first.signIn(
+          const Uuid().v4().replaceAll('-', ''),
+          const Uuid().v4(),
+          register: true,
+        );
+        final now = DateTime.parse((await first.lot())['server_time']).toUtc();
+        final start = DateTime.utc(now.year, now.month, now.day + 2, 14);
+        final quote = await first.quote(3, start, 1);
+        await expectLater(
+          first.reserve(quote),
+          throwsA(
+            isA<ApiError>().having((e) => e.code, 'code', 'unknown_result'),
+          ),
+        );
+        final key = (await first.pending())!['request_key'];
+        first.dispose();
+
+        final reopened = ParkClient(endpoint: endpoint, store: store);
+        addTearDown(reopened.dispose);
+        await reopened.restore();
+        addTearDown(() async {
+          for (final row in await reopened.history()) {
+            if (row['cancelled_at'] == null) await reopened.cancel(row['id']);
+          }
+          await reopened.signOut();
+        });
+        await expectLater(
+          reopened.reserve({...quote}),
+          throwsA(
+            isA<ApiError>().having((e) => e.code, 'code', 'pending_booking'),
+          ),
+        );
+        final before = await reopened.history();
+        expect(before.length, committed ? 1 : 0);
+        final saved = await reopened.recover();
+        if (committed) expect(saved['id'], before.single['id']);
+        expect(saved['request_key'], key);
+        expect(await reopened.pending(), isNull);
+        expect(await reopened.history(), [saved]);
+      },
+    );
+  }
+
   test('two local drivers compete, retry, cancel and rebook', () async {
     ParkClient phone(DeviceStore store) {
       final client = ParkClient(

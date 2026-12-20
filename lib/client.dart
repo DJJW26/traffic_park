@@ -84,6 +84,7 @@ class ParkClient extends ChangeNotifier {
   Future<dynamic> _request(
     String path, {
     Json? data,
+    String? revoking,
     Map<String, String>? query,
   }) async {
     final uri = Uri.parse('$endpoint$path').replace(queryParameters: query);
@@ -93,7 +94,7 @@ class ParkClient extends ChangeNotifier {
             const ['localhost', '127.0.0.1', '10.0.2.2'].contains(uri.host))) {
       throw const ApiError('configuration');
     }
-    final token = _token;
+    final token = revoking ?? _token;
     final request = http.Request(data == null ? 'GET' : 'POST', uri)
       ..followRedirects = false;
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
@@ -156,16 +157,19 @@ class ParkClient extends ChangeNotifier {
   Future<void> _forget() async {
     _user = null;
     _token = null;
-    notifyListeners();
-    await store.write(_sessionKey, null);
+    try {
+      await store.write(_sessionKey, null);
+    } finally {
+      notifyListeners();
+    }
   }
 
   Future<void> signOut() async {
-    try {
-      await _request('/auth/logout', data: {});
-    } finally {
-      await _forget();
-    }
+    final previous = _token;
+    if (previous == null) return;
+    // Forget locally even if revocation on the lot network times out.
+    await _forget();
+    await _request('/auth/logout', data: {}, revoking: previous);
   }
 
   Future<Json> lot() async => await _request('/lot') as Json;
@@ -221,8 +225,9 @@ class ParkClient extends ChangeNotifier {
     try {
       final key = _pendingKey;
       final previous = await pending();
-      if (quote == null && previous == null)
+      if (quote == null && previous == null) {
         throw const ApiError('booking_not_found');
+      }
       if (quote != null &&
           previous != null &&
           _keys[quote] != previous['request_key']) {
@@ -254,8 +259,22 @@ class ParkClient extends ChangeNotifier {
         if (_pendingKey != key) throw const ApiError('unauthorized');
         result ??= await _request('/reservations', data: body) as Json;
       } on ApiError catch (error) {
-        if (error.code == 'offline') throw const ApiError('unknown_result');
-        if (error.code != 'unauthorized') await store.write(key, null);
+        // Only a definitive refusal of the reservation releases this key.
+        const rejected = {
+          'space_taken',
+          'space_closed',
+          'space_not_found',
+          'lot_paused',
+          'invalid_time',
+          'outside_hours',
+          'invalid_input',
+          'price_changed',
+        };
+        if (rejected.contains(error.code)) {
+          await store.write(key, null);
+        } else if (error.code != 'unauthorized') {
+          throw const ApiError('unknown_result');
+        }
         rethrow;
       }
       await store.write(key, null);

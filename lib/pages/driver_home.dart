@@ -36,8 +36,10 @@ class _DriverHomeState extends State<DriverHome> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
-        ModalRoute.of(context)?.isCurrent == true)
+        ModalRoute.of(context)?.isCurrent == true) {
+      _notice = null;
       _reload();
+    }
   }
 
   Future<Json> _dashboard() async {
@@ -84,6 +86,7 @@ class _DriverHomeState extends State<DriverHome> with WidgetsBindingObserver {
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => page));
+    _notice = null;
     if (mounted) _reload();
   }
 
@@ -114,8 +117,9 @@ class _DriverHomeState extends State<DriverHome> with WidgetsBindingObserver {
               );
             }
             if (snapshot.connectionState != ConnectionState.done ||
-                !snapshot.hasData)
+                !snapshot.hasData) {
               return const LinearProgressIndicator();
+            }
             final lot = snapshot.requireData;
             String hour(int h) => '${h.toString().padLeft(2, '0')}:00';
             final paused = lot['paused'] == true;
