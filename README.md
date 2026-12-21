@@ -1,10 +1,37 @@
 # Park Smart
 
-An offline Flutter demo for choosing one of 20 parking spaces, estimating one
-to eight hours at a sample rate of $1.00 per hour, and browsing a sample traffic
-schedule. The estimate is held in memory. It cannot reserve a space or charge
-a card. The app uses bundled Roboto and Material icons, with no remote images,
-accounts, API keys or network calls.
+Run the [local API and PostgreSQL](server/README.md) first. Open the app
+on Android, create a local account, select a time and space, check the
+server quote and confirm. The reference is saved at the lot. The default
+demo lot uses UTC and USD, with payment handled by the attendant.
+
+The Android debug build connects to the emulator host at
+`http://10.0.2.2:8787`. For a phone attached by USB run
+`adb reverse tcp:8787 tcp:8787` followed by
+`flutter run --dart-define=PARK_API=http://127.0.0.1:8787`.
+For two phones on private Wi-Fi, use
+`flutter run --dart-define=PARK_API=https://lot.example.lan` with your
+on-site HTTPS endpoint and a trusted certificate. HTTP is restricted to
+loopback and the emulator bridge in debug mode. Set PARK_API at build time
+for release. Keep passwords, host keys and database URLs out of the app.
+
+**Explore demo** opens the offline estimate and sample traffic schedule.
+It never creates real reservations. On-device session tokens are held in
+secure storage. No external login, map or payment provider is required.
+
+## Check or cancel a booking
+
+Open **My bookings** for upcoming, current, past and cancelled stays. An
+upcoming booking can be cancelled until the server's start time. Confirm
+cancellation to release the space. Refresh after a connection failure to
+see whether the cancellation reached the server.
+
+If a confirmation is interrupted, use **Retry** on the review screen or
+**Check and retry** on the home screen after restarting. Sign back in to
+the same account and lot. Park Smart looks up the original request first
+and reuses its ID if a retry is needed. Losing the app's secure storage
+also loses pending request IDs. Check history before booking again on a
+different device.
 
 ## Run on Android
 
@@ -27,9 +54,8 @@ with `flutter run -d DEVICE_ID`. If Flutter selects a newer bundled Java, use
 `flutter config --jdk-dir /path/to/jdk-17`. Let Flutter generate the ignored
 Gradle launcher and local SDK settings on the first build.
 
-Initial setup downloads SDK components and packages. The installed demo runs
-without internet access or a database. Debug and profile builds permit network
-access for Flutter tooling. The main Android manifest does not request it.
+Initial setup downloads SDK components and packages. Once provisioned,
+booking requires only the lot network. Explore demo works in airplane mode.
 
 ## Check a clean checkout
 
@@ -48,22 +74,13 @@ Never distribute a production release with that key.
 For the device smoke test, start one unlocked Android emulator (API 34,
 Pixel 6 profile, English), put `adb` on PATH and run
 `python3 tool/android_smoke.py` with Python 3.9 or newer. It installs the
-debug APK and uses Android accessibility labels to visit every screen.
+debug APK and uses Android accessibility labels to visit sign-in and the four demo screens.
 GitHub Actions only runs build checks. No app service or parking data is hosted.
 
 ### Manual offline check
 
-1. Enable airplane mode. Open Park Smart and select **Choose a space**.
+1. Enable airplane mode. From sign-in, tap **Explore demo** and **Choose a space**.
 2. Pick **Space 7**. The estimate starts at **$1.00**. Add two hours and check
    **$3.00**. The duration should stop at one and eight hours.
 3. Go back twice. Open **Traffic guide** and check that the schedule is labeled
    as sample data. Back returns to the demo lot.
-
-## Next phase
-
-For shared reservations, run one API and PostgreSQL on a machine at the lot.
-Both drivers and staff use the same local Wi-Fi network. Keep database ports
-private to the host. The database will enforce non-overlapping times per space.
-There is no need for Redis, a cloud account or a database on each phone.
-If the host is unavailable, clients must wait for confirmation before showing
-a booking as successful. This storage layer is planned for Phase 2.

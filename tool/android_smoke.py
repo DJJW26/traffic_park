@@ -41,6 +41,7 @@ def main():
     package = "com.example.traffic_park"
     print(adb("install", "-r", "build/app/outputs/flutter-apk/app-debug.apk"))
     adb("shell", "am", "start", "-W", "-n", f"{package}/.MainActivity")
+    tap("Explore demo")
     tap("Choose a space")
     tap("Space 7")
     find_label("Parking estimate")
