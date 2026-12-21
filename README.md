@@ -1,5 +1,21 @@
 # Park Smart
 
+## Try it on Android without Android Studio
+
+Sign in to GitHub and open the latest successful [main build](https://github.com/DJJW26/traffic_park/actions/workflows/android.yml?query=branch%3Amain).
+Under **Artifacts**, download **app-debug.apk** within 30 days. Install it on
+a test phone and tap **Explore demo** to try the screens offline. If Android
+asks for permission to install from your browser, turn it off again afterward.
+
+For live bookings with this APK, start the [local server](server/README.md)
+on port 8787. Install Android SDK Platform Tools on that computer, connect
+the phone by USB, enable USB debugging and authorize the computer. Run
+`adb reverse tcp:8787 tcp:8787` and keep USB connected while using the app.
+Disable debugging afterward. Use test accounts only. Signing keys can differ
+between builds. Resolve pending bookings before removing any older install.
+
+## Build from source
+
 Run the [local API and PostgreSQL](server/README.md) first. Open the app
 on Android, create a local account, select a time and space, check the
 server quote and confirm. The reference is saved at the lot. The default
