@@ -48,6 +48,9 @@ class _StaffPageState extends State<StaffPage> with WidgetsBindingObserver {
   bool _loading = false;
   bool _allDays = false;
   String _filter = '';
+  static const _batchSize = 24;
+  int _limit = _batchSize;
+  final _elapsed = Stopwatch();
   Timer? _boundary;
   bool _dialogOpen = false;
   bool _refreshDue = false;
@@ -110,6 +113,9 @@ class _StaffPageState extends State<StaffPage> with WidgetsBindingObserver {
       final roster = await widget.client.roster();
       if (!mounted) return;
       _roster = roster;
+      _elapsed
+        ..reset()
+        ..start();
       if (_section == _Section.audit) _audit = await widget.client.audit();
       if (mounted) _scheduleRefresh();
     } on ApiError catch (error) {
@@ -143,7 +149,7 @@ class _StaffPageState extends State<StaffPage> with WidgetsBindingObserver {
         title: title,
         detail: detail,
         reason: reason,
-        now: _now,
+        now: _now.add(_elapsed.elapsed),
         spaces: closure ? _spaces : null,
       ),
     );
@@ -228,12 +234,14 @@ class _StaffPageState extends State<StaffPage> with WidgetsBindingObserver {
                   key: Key('staff-${tab.name}'),
                   label: Text(tab.label),
                   selected: _section == tab,
-                  onSelected: _loading || _section == tab
+                  onSelected: _loading
                       ? null
                       : (_) {
+                          if (_section == tab) return;
                           setState(() {
                             _section = tab;
                             _filter = '';
+                            _limit = _batchSize;
                             _audit = [];
                           });
                           _load();
@@ -257,16 +265,21 @@ class _StaffPageState extends State<StaffPage> with WidgetsBindingObserver {
         .where((row) => row['status'] == 'overdue')
         .map((row) => row['space'])
         .toSet();
-    final visible = _bookings.where((row) {
-      if (!_allDays &&
-          row['status'] != 'overdue' &&
-          !DateUtils.isSameDay(_utc(row['start']), _now))
-        return false;
-      if (_filter.isEmpty) return true;
-      final number = int.tryParse(_filter);
-      return number == row['space'] ||
-          (row['reference'] as String).toLowerCase().contains(_filter);
-    });
+    final today = _now;
+    final number = int.tryParse(_filter);
+    final visible = _bookings
+        .where((row) {
+          if (!_allDays &&
+              row['status'] != 'overdue' &&
+              !DateUtils.isSameDay(_utc(row['start']), today)) {
+            return false;
+          }
+          // References contain random digits. A numeric search selects one space.
+          if (number != null) return number == row['space'];
+          return (row['reference'] as String).toLowerCase().contains(_filter);
+        })
+        .take(_limit + 1)
+        .toList();
     return [
       Text(
         _allDays ? 'All scheduled visits' : 'Today',
@@ -276,7 +289,7 @@ class _StaffPageState extends State<StaffPage> with WidgetsBindingObserver {
         Semantics(
           liveRegion: true,
           child: Text(
-            'Overdue vehicles in spaces ${overdue.join(', ')}. Check the space before admitting another driver.',
+            'Overdue parking at ${overdue.map((space) => "Space $space").join(", ")}. Check the space before admitting another driver.',
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ),
@@ -287,8 +300,10 @@ class _StaffPageState extends State<StaffPage> with WidgetsBindingObserver {
           labelText: 'Space or reference',
           border: OutlineInputBorder(),
         ),
-        onChanged: (value) =>
-            setState(() => _filter = value.trim().toLowerCase()),
+        onChanged: (value) => setState(() {
+          _filter = value.trim().toLowerCase();
+          _limit = _batchSize;
+        }),
       ),
       Align(
         alignment: Alignment.centerLeft,
@@ -296,12 +311,20 @@ class _StaffPageState extends State<StaffPage> with WidgetsBindingObserver {
           key: const Key('staff-all-days'),
           label: const Text('Include future'),
           selected: _allDays,
-          onSelected: (value) => setState(() => _allDays = value),
+          onSelected: (value) => setState(() {
+            _allDays = value;
+            _limit = _batchSize;
+          }),
         ),
       ),
       if (!_locked && visible.isEmpty)
         Text(_filter.isEmpty ? 'No visits scheduled.' : 'No matching visits.'),
-      for (final booking in visible) _booking(booking),
+      for (final booking in visible.take(_limit)) _booking(booking),
+      if (visible.length > _limit)
+        OutlinedButton(
+          onPressed: () => setState(() => _limit += _batchSize),
+          child: const Text('Show more visits'),
+        ),
     ];
   }
 

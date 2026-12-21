@@ -1,10 +1,17 @@
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME}-api
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: park
       POSTGRES_USER: park
-      POSTGRES_PASSWORD: ${PARK_DB_PASSWORD:?Set PARK_DB_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${PARK_DB_PASSWORD:?Run bash tool/init_env.sh}
     volumes:
       - parking:/var/lib/postgresql/data
     healthcheck:
@@ -12,14 +19,32 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-  api:
-    build: ./server
+  migrate:
+    <<: *backend
+    pull_policy: never
+    command: ["python", "-m", "server.provision"]
     environment:
       DATABASE_URL: postgresql://park:${PARK_DB_PASSWORD}@db/park
+      PARK_API_PASSWORD: ${PARK_API_PASSWORD:?Run bash tool/init_env.sh}
+  api:
+    <<: *backend
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://park_api:${PARK_API_PASSWORD}@db/park
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
-      - "127.0.0.1:8787:8080"
+      - "127.0.0.1:${PARK_PORT:-8787}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 15s
+      start_period: 10s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
 volumes:
   parking:

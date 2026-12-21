@@ -1,6 +1,6 @@
 """Park Smart's on-site HTTP API."""
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -19,5 +19,7 @@ async def invalid_input(request: Request, exc: RequestValidationError):
 
 
 @app.get("/health")
-def health():
+def health(conn: auth.Database):
+    if not conn.execute("SELECT 1 FROM lots WHERE id = 'demo'").fetchone():
+        raise HTTPException(503, "lot_unavailable")
     return {"status": "ok"}

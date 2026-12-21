@@ -1,17 +1,26 @@
 # Run the lot on one computer
 
-From the repo root with Docker Compose v2 and OpenSSL installed, create a
-local password once. Keep .env private and retain it with the database backup.
+From the repo root use Docker Compose 2.20.2 or later, Bash and OpenSSL.
+For an existing deployment, keep the original project name, volume and
+`.env`. [Back up the existing DB](BACKUP.md) before upgrading. Run the
+initializer first to add the separate API password. It preserves existing
+credentials. Protect the file and keep recovery copies outside Git.
 
 ```sh
-test -f .env || (umask 077 && printf 'PARK_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env)
-docker compose up -d --build
-docker compose logs api
-curl http://127.0.0.1:8787/health
+bash tool/init_env.sh
+docker compose build api
+docker compose up -d --wait
+docker compose logs migrate api
+curl -fsS http://127.0.0.1:8787/health
 ```
 
 Initial setup downloads packages. After setup the API, accounts and PostgreSQL
-run locally. The API runs migrations at startup. The lot opens daily from
+run locally. A one-shot migration service provisions the database before the API starts.
+It uses the owner password. Only the limited `park_api` credential reaches
+the web process. The API and database restart when Docker restarts.
+Keep Docker enabled on the lot host. Set `PARK_PORT` in `.env` to change
+the loopback port, then adjust the proxy or debug endpoint to match.
+The lot opens daily from
 00:00 to 24:00 UTC with 20 spaces at USD 1 per hour. Reservations start on a
 half hour within the next seven days, last 1–8 whole hours and end by midnight.
 All quotes and times are validated again inside the booking transaction.
@@ -24,18 +33,25 @@ certificate trusted by the phones and access limited to the lot network.
 Do not expose PostgreSQL, serve passwords over plain Wi-Fi or forward internet
 traffic to this development stack. Use one API worker for the in-memory limiter.
 
-Create accounts in the app. Optional demo accounts on an empty database
+Drivers create accounts in the app. Staff access requires a new account
+provisioned on the lot host. The command prompts for a password and assigns
+the attendant to this lot. It refuses to promote an existing account.
+
+```sh
+docker compose run --rm migrate python -m server.admin create-staff attendant01
+```
+
+Optional demo accounts on an empty database
 require three distinct private passwords in your environment (8–128 characters).
 Run the following commands to seed or reset an account. Reset revokes sessions.
 
 ```sh
-docker compose exec -e DEMO_DRIVER1_PASSWORD -e DEMO_DRIVER2_PASSWORD -e DEMO_STAFF_PASSWORD api python -m server.admin seed
-docker compose exec api python -m server.admin reset driver1
+docker compose run --rm -e DEMO_DRIVER1_PASSWORD -e DEMO_DRIVER2_PASSWORD -e DEMO_STAFF_PASSWORD migrate python -m server.admin seed
+docker compose run --rm migrate python -m server.admin reset driver1
 ```
 
 Stop with `docker compose down`. The named volume persists. Never add
-`--volumes` to a shutdown command for a lot with real bookings. Back up
-locally with `docker compose exec -T db pg_dump -U park -Fc park > /secure/path/park.dump`.
+`--volumes` to a shutdown command for a lot with real bookings. See [encrypted backups and restore drills](BACKUP.md) and the [pilot runbook](../docs/PILOT.md).
 
 ## Integration tests
 

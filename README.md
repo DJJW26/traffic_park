@@ -19,6 +19,20 @@ for release. Keep passwords, host keys and database URLs out of the app.
 It never creates real reservations. On-device session tokens are held in
 secure storage. No external login, map or payment provider is required.
 
+## Manage the lot
+
+Create a named attendant using the [operator commands](server/README.md).
+Sign in and open **Manage lot** to search today's roster by space or booking
+reference. Use **Include future** for upcoming days. Verify the physical
+space before checking a vehicle in. An overdue occupant blocks a second
+check-in. Record departures and no-shows without releasing the remaining
+reservation time.
+
+Use **Closures** to schedule maintenance or reopen a space. The server rejects
+overlaps with active reservations. Pause new bookings during an incident.
+The **Audit** view shows the latest 100 staff actions. Never enter credentials
+or personal information in a reason field.
+
 ## Check or cancel a booking
 
 Open **My bookings** for upcoming, current, past and cancelled stays. An
@@ -68,8 +82,10 @@ flutter build apk --debug --no-pub
 ```
 
 Find the debug APK in `build/app/outputs/flutter-apk/app-debug.apk`. This is
-a development build. Release signing still uses the debug key for local trials.
-Never distribute a production release with that key.
+a development build. The [signed pilot runbook](docs/PILOT.md) covers the
+owner's local signing key, private HTTPS endpoint, installation, supervised
+shift, and rollback. Release builds require a separate signing key.
+See [recovery notes](PROGRESS.md) for the current branch and checkpoints.
 
 For the device smoke test, start one unlocked Android emulator (API 34,
 Pixel 6 profile, English), put `adb` on PATH and run
