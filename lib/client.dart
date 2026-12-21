@@ -324,7 +324,8 @@ class ParkClient extends ChangeNotifier {
         };
         if (rejected.contains(error.code)) {
           await store.write(key, null);
-        } else if (error.code != 'unauthorized') {
+        } else if (error.code != 'unauthorized' &&
+            error.code != 'too_many_attempts') {
           throw const ApiError('unknown_result');
         }
         rethrow;

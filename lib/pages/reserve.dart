@@ -100,7 +100,8 @@ class _ReservePageState extends State<ReservePage> with WidgetsBindingObserver {
     } on ApiError catch (error) {
       if (!mounted) return;
       _message = error.message;
-      if (error.code == 'unknown_result') {
+      if (error.code == 'unknown_result' ||
+          (error.code == 'too_many_attempts' && _quote != null)) {
         _unknown = true;
       } else if (error.code == 'price_changed' && _quote != null) {
         final space = _quote!['space'] as int;

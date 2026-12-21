@@ -28,7 +28,6 @@ unless you restore a local backup.
   quote and confirmation screens.
 - **Phase 4** · `a9de960` adds history, cancellation and durable retries. Later
   commits cover lost responses, cancellation during refresh and session isolation.
-
 - **Phase 5** · `58de1d6` adds the attendant roster, check-in and departure,
   no-shows, closures, pausing, permission checks and an audit trail.
 - **Phase 6** · `5e45251` adds Android release signing and emulator checks.
@@ -37,7 +36,7 @@ unless you restore a local backup.
 
 ## Verification and remaining pilot work
 
-20 Flutter tests, 14 PostgreSQL tests and 3 real HTTP client tests cover the
+20 Flutter tests, 15 PostgreSQL tests and 3 real HTTP client tests cover the
 automated flows. The Android workflow builds debug and signed release APKs
 using a temporary test certificate and opens the demo screens on emulators.
 The local staging drill exercised staff and driver accounts, paused and resumed

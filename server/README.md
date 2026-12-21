@@ -31,7 +31,11 @@ Use Android emulator host alias 10.0.2.2 or adb reverse for USB testing. For
 Wi-Fi clients put an HTTPS reverse proxy in front of localhost:8787, with a
 certificate trusted by the phones and access limited to the lot network.
 Do not expose PostgreSQL, serve passwords over plain Wi-Fi or forward internet
-traffic to this development stack. Use one API worker for the in-memory limiter.
+traffic to this development stack. Use one API worker for the in-memory limits.
+Registration and sign-in share a limit of 60 attempts per minute per client
+address. New reservation attempts have a separate limit of 60 per minute
+per account. Replaying a saved confirmation still returns its reference.
+After a rate limit, wait one minute and retry the original request.
 
 Drivers create accounts in the app. Staff access requires a new account
 provisioned on the lot host. The command prompts for a password and assigns

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg.errors import ExclusionViolation
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from .auth import Database, current_user
+from .auth import Database, current_user, throttle_booking
 
 router = APIRouter(dependencies=[Depends(current_user)])
 Driver = Annotated[dict, Depends(current_user)]
@@ -129,6 +129,8 @@ def reserve(body: Reservation, conn: Database, user: Driver):
             raise HTTPException(409, "key_reused")
         return saved
 
+    # Recover an existing confirmation even when new attempts are limited.
+    throttle_booking(user["id"])
     price = quote(body, conn)
     if body.rate_version != price["rate_version"]:
         raise HTTPException(409, "price_changed")
