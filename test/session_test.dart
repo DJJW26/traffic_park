@@ -89,7 +89,12 @@ void main() {
       );
       final pending = await client.pending();
       expect(pending, isNotNull);
-      await expectLater(client.recover(), throwsA(isA<ApiError>()));
+      await expectLater(
+        client.recover(),
+        throwsA(
+          isA<ApiError>().having((e) => e.code, 'code', 'too_many_attempts'),
+        ),
+      );
       expect(await client.pending(), pending);
       await client.signOut();
       await client.signIn('driver2', 'local-password', register: false);

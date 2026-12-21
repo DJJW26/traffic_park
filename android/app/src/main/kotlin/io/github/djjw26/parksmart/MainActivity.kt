@@ -1,4 +1,4 @@
-package com.example.traffic_park
+package io.github.djjw26.parksmart
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -6,6 +6,7 @@ import '../util/demo_lot.dart';
 import 'history.dart';
 import 'park_page.dart';
 import 'reserve.dart';
+import 'staff.dart';
 
 class DriverHome extends StatefulWidget {
   const DriverHome({super.key, required this.client});
@@ -97,6 +98,15 @@ class _DriverHomeState extends State<DriverHome> with WidgetsBindingObserver {
       children: [
         PageHeading('Hello, ${client.username}'),
         const SizedBox(height: 20),
+        if (client.isStaff) ...[
+          FilledButton.icon(
+            key: const Key('staff'),
+            icon: const Icon(Icons.badge_outlined),
+            label: const Text('Manage lot'),
+            onPressed: () => _open(StaffPage(client: client)),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (_notice != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),

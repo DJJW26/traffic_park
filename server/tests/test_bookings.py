@@ -1,6 +1,7 @@
 """API integration checks. Run against a migrated, disposable *_test database."""
 
 import os
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from threading import Barrier
@@ -11,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.conninfo import conninfo_to_dict
 
+from server import auth
 from server.main import app
 
 
@@ -116,6 +118,28 @@ def test_concurrent_retry_returns_one_reference(drivers, start):
     assert [r["reference"] for r in history].count(one.json()["reference"]) == 1
     changed = owner.post("/reservations", json={**payload, "space": 12})
     assert changed.status_code == 409 and changed.json()["detail"] == "key_reused"
+
+
+def test_booking_limit_preserves_replay_and_isolates_accounts(drivers, start, monkeypatch):
+    monkeypatch.setattr(auth, "_booking_attempts", OrderedDict())
+    now = 100.0
+    monkeypatch.setattr(auth, "monotonic", lambda: now)
+    owner, other = drivers
+    payload = booking(owner, start, space=9)
+    saved = owner.post("/reservations", json=payload)
+    assert saved.status_code == 201
+    for _ in range(59):
+        conflict = {**payload, "request_key": str(uuid4())}
+        assert owner.post("/reservations", json=conflict).status_code == 409
+
+    next_booking = booking(owner, start, space=10)
+    limited = owner.post("/reservations", json=next_booking)
+    assert limited.status_code == 429 and limited.headers["Retry-After"] == "60"
+    assert owner.post("/reservations", json=payload).json() == saved.json()
+    assert other.post("/reservations", json=booking(other, start, space=12)).status_code == 201
+
+    now += 60
+    assert owner.post("/reservations", json=next_booking).status_code == 201
 
 
 def test_price_change_requires_review_and_keeps_saved_price(drivers, start, sql):

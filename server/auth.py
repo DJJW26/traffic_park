@@ -2,12 +2,13 @@
 
 import os
 import secrets
-import time
 from collections import OrderedDict, deque
 from collections.abc import Iterator
 from hashlib import sha256
 from threading import BoundedSemaphore, Lock
+from time import monotonic
 from typing import Annotated
+from uuid import UUID
 
 import psycopg
 from argon2 import PasswordHasher
@@ -22,7 +23,8 @@ _bearer = HTTPBearer(auto_error=False)
 _hasher = PasswordHasher()
 # Bound memory use during concurrent Argon2 operations.
 _hash_slots = BoundedSemaphore(2)
-_attempts: OrderedDict[str, deque[float]] = OrderedDict()
+_auth_attempts: OrderedDict[str, deque[float]] = OrderedDict()
+_booking_attempts: OrderedDict[str, deque[float]] = OrderedDict()
 _attempt_lock = Lock()
 
 
@@ -42,20 +44,27 @@ def db() -> Iterator[psycopg.Connection]:
 Database = Annotated[psycopg.Connection, Depends(db, scope="function")]
 
 
-def _throttle(request: Request) -> None:
+def _limit(windows: OrderedDict[str, deque[float]], key: str) -> None:
     """Per-process sliding window for the single on-site API instance."""
-    client = request.client.host if request.client else "unknown"
     with _attempt_lock:
-        now = time.monotonic()
-        attempts = _attempts.setdefault(client, deque())
-        _attempts.move_to_end(client)
-        if len(_attempts) > 1024:
-            _attempts.popitem(last=False)
+        now = monotonic()
+        attempts = windows.setdefault(key, deque())
+        windows.move_to_end(key)
+        if len(windows) > 1024:
+            windows.popitem(last=False)
         while attempts and attempts[0] <= now - 60:
             attempts.popleft()
         if len(attempts) >= 60:
             raise HTTPException(429, "too_many_attempts", headers={"Retry-After": "60"})
         attempts.append(now)
+
+
+def _throttle(request: Request) -> None:
+    _limit(_auth_attempts, request.client.host if request.client else "unknown")
+
+
+def throttle_booking(user_id: UUID) -> None:
+    _limit(_booking_attempts, str(user_id))
 
 
 def _token_digest(

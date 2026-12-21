@@ -2,13 +2,14 @@
 
 [PR #2](https://github.com/DJJW26/traffic_park/pull/2) builds on Phase 1
 ([PR #1](https://github.com/DJJW26/traffic_park/pull/1), `81d7901`).
-Integrate Phase 1 first and retarget PR #2 to main before merging it.
-The full working branch is `phases-2-4/local-reservations`.
+[PR #3](https://github.com/DJJW26/traffic_park/pull/3) adds the remaining phases.
+Integrate in order, retargeting each following PR to main once its base lands.
+The full working branch is `phases-5-6/attendant-pilot`.
 
 ## Recover a checkout
 
 ```sh
-git clone --branch phases-2-4/local-reservations https://github.com/DJJW26/traffic_park.git
+git clone --branch phases-5-6/attendant-pilot https://github.com/DJJW26/traffic_park.git
 cd traffic_park
 git log -6 --oneline
 ```
@@ -27,8 +28,20 @@ unless you restore a local backup.
   quote and confirmation screens.
 - **Phase 4** · `a9de960` adds history, cancellation and durable retries. Later
   commits cover lost responses, cancellation during refresh and session isolation.
+- **Phase 5** · `58de1d6` adds the attendant roster, check-in and departure,
+  no-shows, closures, pausing, permission checks and an audit trail.
+- **Phase 6** · `5e45251` adds Android release signing and emulator checks.
+  The final operations changes separate the database roles and provide
+  encrypted backups, an isolated restore drill and a supervised pilot checklist.
 
-Local verification covered 12 Flutter tests, 7 PostgreSQL integration tests
-and 3 client tests against a live disposable API. See the PR checks for the
-Android build and emulator smoke test. The next planned work is Phase 5,
-the attendant controls. No live payment or traffic service is connected.
+## Verification and remaining pilot work
+
+20 Flutter tests, 15 PostgreSQL tests and 3 real HTTP client tests cover the
+automated flows. The Android workflow builds debug and signed release APKs
+using a temporary test certificate and opens the demo screens on emulators.
+The local staging drill exercised staff and driver accounts, paused and resumed
+bookings and verified encrypted recovery without restoring live sessions.
+
+The [physical shift checklist](docs/PILOT.md) remains for the release owner and
+lot operator. It needs their private endpoint, signing key, authorized phones
+and on-site reconciliation. No pilot sign-off or public deployment is recorded.

@@ -1,5 +1,6 @@
-"""Exercise the debug APK on a single connected Android emulator using adb."""
+"""Exercise an APK on a single connected Android emulator using adb."""
 
+import argparse
 import re
 import subprocess
 import time
@@ -38,8 +39,13 @@ def tap(label):
 
 
 def main():
-    package = "com.example.traffic_park"
-    print(adb("install", "-r", "build/app/outputs/flutter-apk/app-debug.apk"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "apk", nargs="?", default="build/app/outputs/flutter-apk/app-debug.apk"
+    )
+    args = parser.parse_args()
+    package = "io.github.djjw26.parksmart"
+    print(adb("install", "-r", args.apk))
     adb("shell", "am", "start", "-W", "-n", f"{package}/.MainActivity")
     tap("Explore demo")
     tap("Choose a space")
