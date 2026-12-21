@@ -1,199 +1,89 @@
 import 'package:flutter/material.dart';
-import 'package:traffic_park/util/colors.dart';
 
+import '../util/colors.dart';
+import '../util/demo_lot.dart';
+import 'park_page.dart';
 
-class home extends StatefulWidget {
-  //const home({Key? key}) : super(key: key);
-
-  @override
-  State<home> createState() => _homeState();
-}
-
-class _homeState extends State<home> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _opacityAnimation1;
-  late Animation<double> _opacityAnimation2;
-  late Animation<Offset> _welcomeAnimation;
-  late Animation<Offset> _toParkSmartAnimation;
-
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(seconds: 2),
-    );
-
-    _opacityAnimation1 = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Interval(0.0, 0.5, curve: Curves.easeInOut),
-    ));
-    _opacityAnimation2 = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Interval(0.5, 1.0, curve: Curves.easeInOut),
-    ));
-
-    _welcomeAnimation = Tween<Offset>(
-      begin: Offset(0.0, 1.0),
-      end: Offset(0.0, 0.0),
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Interval(0.0, 0.5, curve: Curves.easeInOut),
-    ));
-
-    _toParkSmartAnimation = Tween<Offset>(
-      begin: Offset(0.0, 1.0),
-      end: Offset(0.0, 0.0),
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Interval(0.5, 1.0, curve: Curves.easeInOut),
-    ));
-
-    // Start the animation
-    _controller.forward();
-  }
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: hexStringToColor('1E1E1E'),
-        title: const Center(
-          child: Text(
-              'Park Smart',
-            style: TextStyle(
-              fontFamily: 'Roboto-Regular',
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+    return ParkPage(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: ink,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 320),
+                  curve: Curves.easeOut,
+                  builder: (context, value, child) => Opacity(
+                    opacity: value,
+                    child: child,
+                  ),
+                  child: const Icon(
+                    Icons.directions_car_rounded,
+                    size: 48,
+                    color: mint,
+                    semanticLabel: 'Parking',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Demo lot',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$spaceCount spaces · ${formatUsd(hourlyRateCents)} per hour',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: mint, fontSize: 16),
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  key: const Key('book'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: mint,
+                    foregroundColor: ink,
+                    minimumSize: const Size(0, 52),
+                  ),
+                  onPressed: () => Navigator.pushNamed(context, '/book'),
+                  child: const Text('Choose a space'),
+                ),
+              ],
             ),
           ),
         ),
-      ),
-      body: ListView(
-        children: [
-          SizedBox(height: 300.0),
-          Center(
-            child: SlideTransition(
-              position: _welcomeAnimation,
-              child: FadeTransition(
-                opacity: _opacityAnimation1,
-                child: Text(
-                  'Welcome',
-                  style: TextStyle(
-                    fontSize: 50.0,
-                    fontFamily: 'Roboto-Regular',
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Center(
-            child: SlideTransition(
-              position: _toParkSmartAnimation,
-              child: FadeTransition(
-                opacity: _opacityAnimation2,
-                child: Text(
-                  'to Park Smart',
-                  style: TextStyle(
-                    fontSize: 50.0,
-                    fontFamily: 'Roboto-Regular',
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: 250.0),
-          Container(
-            height: 5.0,
-            color: hexStringToColor('FAF8E4'),
-          ),
-          SizedBox(height: 70.0),
-          Center(
-              child: Text(
-                  'What can we do for you today?',
-                style: TextStyle(
-                  fontSize: 25.0,
-                  fontFamily: 'Roboto-Regular',
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-          ),
-          SizedBox(height: 30.0),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(30.0),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Image.network('https://elid.com.ph/wp-content/uploads/2021/06/parked-red-car-among-white-car-your-car-parking-lot-1.jpg'),
-                )
-              ),
-              TextButton(
-                  onPressed: (){
-                    Navigator.pushNamed(context, '/book');
-                  },
-                child: const Text(
-                    'Book a parking slot',
-                  style: TextStyle(
-                      fontFamily: 'Roboto-Regular',
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    fontSize: 20.0,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 10.0),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(30.0),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Image.network('https://www.thatslife.com.au/media/7260/traffic.jpg'),
-                )
-              ),
-              TextButton(
-                onPressed: (){
-                  Navigator.pushNamed(context, '/traffic');
-                },
-                child: const Text(
-                    'Check for nearby traffic',
-                  style: TextStyle(
-                      fontFamily: 'Roboto-Regular',
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    fontSize: 20.0,
-                  ),
-                ),
-              ),
-              SizedBox(height: 10.0),
-            ],
-          ),
-        ],
-      ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          key: const Key('traffic'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+          onPressed: () => Navigator.pushNamed(context, '/traffic'),
+          icon: const Icon(Icons.traffic_outlined),
+          label: const Text('Traffic guide'),
+        ),
+        const SizedBox(height: 20),
+        const Text(
+          'Explore sample spaces and prices offline. '
+          'This demo does not reserve a space.',
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }

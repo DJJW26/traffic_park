@@ -1,109 +1,72 @@
 import 'package:flutter/material.dart';
-import 'package:traffic_park/util/colors.dart';
 
-class bill extends StatefulWidget {
-  const bill({Key? key}) : super(key: key);
+import '../util/colors.dart';
+import '../util/demo_lot.dart';
+import 'park_page.dart';
+
+class BillPage extends StatefulWidget {
+  const BillPage({super.key, required this.space});
+
+  final int space;
 
   @override
-  State<bill> createState() => _billState();
+  State<BillPage> createState() => _BillPageState();
 }
 
-class _billState extends State<bill> {
-
-  TextEditingController controller = TextEditingController();
-  String text = "0.0";
+class _BillPageState extends State<BillPage> {
+  int _hours = 1;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: hexStringToColor('1E1E1E'),
-        title: const Center(
-          child: Text(
-            'Bill',
-            style: TextStyle(
-              fontFamily: 'Roboto-Regular',
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+    final text = Theme.of(context).textTheme;
+    return ParkPage(
+      children: [
+        const PageHeading('Parking estimate'),
+        const SizedBox(height: 20),
+        Text('Space ${widget.space}', style: text.titleLarge),
+        const SizedBox(height: 4),
+        Text('Demo rate · ${formatUsd(hourlyRateCents)} per hour'),
+        const Divider(height: 40),
+        Text('Duration', style: text.titleMedium),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            IconButton.outlined(
+              key: const Key('remove-hour'),
+              tooltip: 'Remove an hour',
+              onPressed: _hours > 1 ? () => setState(() => _hours--) : null,
+              icon: const Icon(Icons.remove),
             ),
+            Expanded(
+              child: Text(
+                _hours == 1 ? '1 hour' : '$_hours hours',
+                style: text.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
+            IconButton.outlined(
+              key: const Key('add-hour'),
+              tooltip: 'Add an hour',
+              onPressed: _hours < maxHours
+                  ? () => setState(() => _hours++)
+                  : null,
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+        const Divider(height: 40),
+        Text('Estimated total', style: text.titleMedium),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            formatUsd(hourlyRateCents * _hours),
+            key: const Key('total'),
+            style: text.displaySmall?.copyWith(color: pine),
           ),
         ),
-      ),
-      body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: 20.0),
-                Center(
-                  child: Text(
-                    '                                TAX INVOICE\n                                 Park Smart\n-------------------------------------------------------',
-                    style: TextStyle(
-                      fontSize: 15.0,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                SizedBox(height: 10.0),
-                Center(
-                  child: Text(
-                    'Date: ${DateTime.now().day.toString().padLeft(2, '0')}/${DateTime.now().month.toString().padLeft(2, '0')}/${DateTime.now().year}',
-                    style: TextStyle(
-                      fontSize: 16.0,
-                    ),
-                  ),
-                ),
-                SizedBox(height: 10.0),
-                Center(
-                  child: Text(
-                    '-------------------------------------------------------',
-                    style: TextStyle(
-                      fontSize: 15.0,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                SizedBox(height: 20.0),
-                Text(
-                  '   Cost per hour:                                              1.00\$',
-                  style: TextStyle(
-                    fontSize: 16.0,
-                  ),
-                ),
-                SizedBox(height: 10.0),
-                Row(
-                  children: [
-                    Text('   Hours:',
-                    style: TextStyle(
-                      fontSize: 16.0
-                    ),),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(270.0, 10.0, 10.0, 20.0),
-                        child: TextField(
-                          controller: controller,
-                          onChanged: (String value){
-                            setState(() {
-                              text = controller.text;
-                            });
-                          },
-                        ),
-                      ),
-                    ),
-                    Text('\$      ',
-                    style: TextStyle(
-                      fontSize: 16.0
-                    ),)
-                  ],
-                ),
-                Text(
-                  '  Total Amount:                                             $text\$',
-                  style: TextStyle(
-                    fontSize: 18.0,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-        );
+        const SizedBox(height: 16),
+        const Text('Estimate only. No space has been reserved.'),
+      ],
+    );
   }
 }
