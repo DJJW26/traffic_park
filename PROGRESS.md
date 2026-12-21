@@ -3,13 +3,12 @@
 [PR #2](https://github.com/DJJW26/traffic_park/pull/2) builds on Phase 1
 ([PR #1](https://github.com/DJJW26/traffic_park/pull/1), `81d7901`).
 [PR #3](https://github.com/DJJW26/traffic_park/pull/3) adds the remaining phases.
-Integrate in order, retargeting each following PR to main once its base lands.
-The full working branch is `phases-5-6/attendant-pilot`.
+All three pull requests are merged into `main` at `42ceb3b`.
 
 ## Recover a checkout
 
 ```sh
-git clone --branch phases-5-6/attendant-pilot https://github.com/DJJW26/traffic_park.git
+git clone --branch main https://github.com/DJJW26/traffic_park.git
 cd traffic_park
 git log -6 --oneline
 ```
