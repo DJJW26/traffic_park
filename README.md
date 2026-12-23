@@ -9,6 +9,8 @@ for maintenance and pause new bookings.
 booking a space require the lot's FastAPI server and PostgreSQL database.
 Both run on a local computer. The APK does not include a server.
 
+[Usage guide](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [All documentation](docs/README.md)
+
 ## Install the Android test app
 
 1. Sign in to GitHub and open the latest successful [Android build on main](https://github.com/DJJW26/traffic_park/actions/workflows/android.yml?query=branch%3Amain+is%3Asuccess).
